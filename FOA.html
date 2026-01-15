@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fragments of Abundance</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0b0e17;
+    --accent: #a2f88b;
+    --text: #d0f0c8;
+    --border: rgba(255,255,255,0.04);
+	--border-green: #486c23;   /* deep emerald glow */
+	--logo-green: #7cce36;   /* logo green */
+  }
+  body,html {margin:0;height:100%;font-family:system-ui,sans-serif;color:var(--text);}
+  body {
+    background: var(--bg) url('https://static.wixstatic.com/media/297ee2_9c3dc5b10df7479f882433228dd5c65a~mv2.jpg') repeat;
+    background-attachment: fixed;
+  }
+
+  header {
+    position:fixed; top:30px; left:40px; z-index:100; pointer-events:none;
+  }
+  .logo img {
+    width:620px; height:auto; filter:drop-shadow(0 0 30px #000);
+  }
+
+  .grid-container {
+    padding-top:180px; padding-left:40px; padding-right:40px;
+    height:100vh; overflow-y:auto; box-sizing:border-box;
+  }
+  .grid {
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap:28px;
+    padding-bottom:300px;
+  }
+  .thumb {
+    aspect-ratio:1/1;
+    border-radius:20px;
+    overflow:hidden;
+    cursor:pointer;
+    position:relative;
+    box-shadow:0 10px 40px rgba(0,0,0,0.7);
+    border:8px solid var(--border-green);
+    transition:all .25s;
+  }
+  .thumb:hover {
+    transform:translateY(-12px) scale(1.045);
+    box-shadow:0 30px 80px rgba(0,0,0,0.9);
+    border:4px solid var(--logo-green);
+  }
+  .thumb img {width:100%;height:100%;object-fit:cover;display:block;}
+  .badge {
+    position:absolute; bottom:12px; left:12px;
+    background:rgba(0,0,0,0.65); color:#fff;
+    padding:6px 12px; border-radius:10px;
+    font-size:12px; font-weight:700; letter-spacing:0.5px;
+  }
+
+  /* Fragment modal */
+  .modal {display:none;position:fixed;inset:0;background:rgba(0,0,0,0.94);z-index:1000;
+    align-items:center;justify-content:center;padding:40px;}
+  .modal-content {
+    background:#11141f;max-width:1200px;width:100%;max-height:95vh;
+    border-radius:24px;overflow:hidden;display:flex;gap:30px;
+    box-shadow:0 40px 120px rgba(0,0,0,0.9);
+	border:4px solid var(--logo-green);
+  }
+  .preview {width:58%;background:#000;display:flex;align-items:center;justify-content:center;}
+  .preview img {max-height:82vh;max-width:100%;border-radius:16px;}
+  .meta {padding:40px;flex:1;overflow-y:auto;}
+  .meta h2 {margin:0 0 8px;font-size:32px;color:var(--accent);}
+  .meta .artist {opacity:0.8;margin-bottom:20px;font-size:18px;}
+  .videos {display:flex;flex-wrap:wrap;gap:14px;margin-top:24px;}
+  .vbtn {
+    background:linear-gradient(135deg,#7cce36,#5b8735);color:#000;
+    padding:12px 24px;border-radius:999px;font-weight:800;
+    text-decoration:none;font-size:15px;cursor:pointer;border:none;
+  }
+  .close {position:absolute;top:20px;right:30px;font-size:48px;cursor:pointer;opacity:0.6;}
+
+  /* FULL-SCREEN VIDEO MODAL - NOW WITH REAL MP4 */
+  #videoModal {
+    display:none;position:fixed;inset:0;background:#0b0e17;z-index:2000;
+    align-items:center;justify-content:center;flex-direction:column;gap:20px;padding:40px;
+    text-align:center;color:#fff;
+  }
+  #videoPlayer {
+    width:92vw;max-width:1400px;height:72vh;border-radius:28px;object-fit:cover;
+  }
+  #videoModal h1 {font-size:52px;margin:0;color:var(--accent);}
+  #videoModal p {margin:8px 0 0;opacity:0.85;}
+  #backBtn {background:none;border:none;color:var(--accent);font-size:20px;cursor:pointer;font-weight:600;}
+
+  @media (max-width:1024px){.grid{grid-template-columns:repeat(4,1fr);} }
+  @media (max-width:640px){
+    .grid{grid-template-columns:repeat(2,1fr);gap:20px;}
+    .logo img{width:300px;}
+    header{top:20px;left:20px;}
+    .grid-container{padding-top:140px;padding-left:20px;padding-right:20px;}
+    .modal-content{flex-direction:column;}
+    .preview{width:100%;height:50vh;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <img src="https://static.wixstatic.com/media/297ee2_e8280dd5d2484440a536408788718b7f~mv2.png" alt="Fragments of Abundance">
+  </div>
+</header>
+
+<div class="grid-container">
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- Fragment modal -->
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <span class="close" onclick="document.getElementById('modal').style.display='none'">×</span>
+    <div class="preview" id="preview"></div>
+    <div class="meta">
+      <h2 id="title"></h2>
+      <div class="artist" id="artist"></div>
+      <p id="desc"></p>
+      <div id="videos"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Video playback modal -->
+<div id="videoModal">
+  <h1 id="vTitle"></h1>
+  <p id="vAuthor"></p>
+  <video id="videoPlayer" autoplay loop muted playsinline></video>
+  <button id="backBtn" onclick="document.getElementById('videoModal').style.display='none'; document.getElementById('videoPlayer').pause();">
+    ← Back to archive
+  </button>
+</div>
+
+<script>
+const fragments = [
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_7eec0c9df7444733b7b1fd445ee1f062~mv2.jpeg", title:"Nomer Yang Terpilih", artist:"Siti Nurhaliza", desc:"A found-number talisman photographed during a rainy Jakarta night — quiet, lucky signage woven into field recordings.", usedIn:["What Little Control Remains","Antara Dunia Ketiga"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_434cffe7cbf14b508094043f679b1d07~mv2.jpeg", title:"Low Poly Minaret", artist:"Rimbawan Gerilya", desc:"A simplified mosque silhouette rendered with deliberate low-poly geometry — sacred form meets digital reduction.", usedIn:["Eid Afterparty Mockumentary"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_3e01ac534cd94f91807676b95969b66e~mv2.jpeg", title:"Rumah Bapak", artist:"Ardi W.", desc:"A domestic snapshot — peeling paint and quiet corners that map family memory and the scent of late afternoons.", usedIn:["Pseudo-Streaming Site Demo"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_63d43d7105b543e6930db66688ee1382~mv2.jpeg", title:"Dangdut Glitch Loop", artist:"M. Faisal", desc:"A rhythmic, neon-glitched still that echoes the hiccup of a dangdut loop — movement frozen in digital noise.", usedIn:["Antara Dunia Ketiga"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_834b4333ab9241a0ad1dde8cd2240cd8~mv2.jpeg", title:"Moped Sunset Smoke", artist:"Dewi P.", desc:"Orange-backlit exhaust and a road-worn silhouette — an evening commute captured in warm haze.", usedIn:["What Little Control Remains"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_687b5040db964f54a5eee13757b73fc7~mv2.jpeg", title:"Never Trinket", artist:"Nina K.", desc:"A small talisman gone uncanny — blown-up detail of an object that suggests ritual value and discarded glamour.", usedIn:["Eid Afterparty Mockumentary"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_689e61f0dca44aac9c8f2ee31fbdf6b4~mv2.jpeg", title:"Ideal Home", artist:"Rizal", desc:"A composited interior study — the dissonance between aspiration and the traces of everyday life.", usedIn:["Pseudo-Streaming Site Demo"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_df739d81c2c54976b36e3b2339305ea0~mv2.jpeg", title:"Feast of Durian", artist:"Sari L.", desc:"A close-framed still of a durian market — texture, sweetness, and the citrus-rot of communal abundance.", usedIn:["What Little Control Remains"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_2f0ea8b5ef064d1c846e3f3ae73f0633~mv2.jpeg", title:"Plastic Drama", artist:"Rimbawan Gerilya", desc:"Crinkled packaging and saturated plastic colours — the theatre of cheap goods and momentary desire.", usedIn:["Antara Dunia Ketiga"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_ee20de7bc7e34cbf8ec89f47c73324c4~mv2.jpeg", title:"Faithful Old Sneakers", artist:"Ardi W.", desc:"Worn soles and mended stitches — the biography of movement and loyalty written into leather.", usedIn:["Eid Afterparty Mockumentary"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_fff5ccf7f81b4ab78be1547e7643d4a8~mv2.jpeg", title:"Home Under The Hammer", artist:"Ardi W.", desc:"A snapshot of renovation and loss — tools, dust, and the insistence of making a home anew.", usedIn:["Eid Afterparty Mockumentary"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_7568689ab4514776bcc5fa618d3fcda7~mv2.jpeg", title:"Cooking Pot", artist:"Rizal", desc:"Scorched rim and reflective metal — the vessel as witness to daily rituals and shared meals.", usedIn:["Pseudo-Streaming Site Demo"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_fbae218a3e0447bbbac36b26b44b5093~mv2.jpeg", title:"Digitized Driver", artist:"Rizal", desc:"A portrait of a driver reduced to UI sprites — identity compressed into interface fragments.", usedIn:["Pseudo-Streaming Site Demo"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_67ab6017287a4ac6b56969219fbed48d~mv2.jpeg", title:"Shuffling Fortunes", artist:"Rizal", desc:"A tactile composition of cards and coins — luck and labor shuffled into a casual still life.", usedIn:["Pseudo-Streaming Site Demo"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_815973ea8ccb4a559042171280da41a7~mv2.jpeg", title:"Disembodiment Dance", artist:"Rizal", desc:"Blurred limbs and mirrored surfaces — the body fragmented into choreographic echoes.", usedIn:["Pseudo-Streaming Site Demo"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_c7e07503d696498d9dee8a89b5aecf88~mv2.jpeg", title:"Almarhum Emak", artist:"Rimbawan Gerilya", desc:"A portrait fragment that reads like an elegy — domestic relics and the memory of a mother.", usedIn:["Antara Dunia Ketiga"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_63f1b834ebd041a9bd93765638b5c060~mv2.jpeg", title:"March of The Mopeds", artist:"Rimbawan Gerilya", desc:"A crowded street study — helmets, tail-lights, and the rhythm of urban procession.", usedIn:["Antara Dunia Ketiga"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_b890295a45d5458c997a14121974f22f~mv2.jpeg", title:"Bocah Kosong", artist:"A. Jumari", desc:"An empty-faced portrait — the uncanny stillness of a child-shaped silhouette.", usedIn:["Pseudo-Streaming Site Demo"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_ab21a95b989e468babafeb30a826a54d~mv2.jpeg", title:"Kawan Lama", artist:"Ardi W.", desc:"Two figures in soft focus — the residue of long friendship captured in a single frame.", usedIn:["Pseudo-Streaming Site Demo"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_d8b93850f0d04899b0857a3e6c6a26a8~mv2.jpeg", title:"Doodle Kebersamaan", artist:"Sari L.", desc:"A playful ink composition that gestures toward communal rituals and neighborhood stories.", usedIn:["What Little Control Remains"]},
+  {type:"image", src:"https://static.wixstatic.com/media/297ee2_f7cd1d90060b4f7998cbe3e2f61eba31~mv2.jpeg", title:"Sumber Rejeki", artist:"Sari L.", desc:"A bright still suggesting sources of livelihood — market stalls, morning light, and hopeful signs.", usedIn:["What Little Control Remains"]},
+  ...Array.from({length:20},(_,i)=>(({
+    type:"image",
+    src:`https://picsum.photos/seed/f${i+11}/1200/1200`,
+    title:["Warung Neon Flicker","Angkot Sticker Pack","Leaked WhatsApp Screenshot","3D Durian Render","Satellite Dish at Maghrib","Plastic Chair Texture","Burnt Polaroid Edge","Cigarette Burn Mark","Low-Poly Masjid","Kijang Rear Light","Tape Hiss Visualiser","Fake Ad Banner 1999","AI Javanese Script","Glitch Jaipong Dancer","Mystery Prompt Result","404 Cat","Rain Again","Kitsch Sticker Sheet","Moped Ambience","Voice Note 03:12"][i],
+    artist:["Rimbawan Gerilya","Siti R.","Nina K.","M. Faisal","Dewi P.","Ardi W.","Sari L.","Rizal","Nur Alam"][i%9],
+    desc:[
+      "Neon signage at a small street stall — the comforting stutter of local commerce after dark.",
+      "A collage of commuter stickers — colorful decals that declare routes and identities.",
+      "A cropped, grainy screenshot that hints at private conversation and sudden exposure.",
+      "A glossy 3D render of durian flesh — unreal fruit, saturated texture, almost edible.",
+      "A dish catching the dusk sky — satellite geometry against the call to prayer.",
+      "Macro study of a plastic chair's surface — molded form and domestic wear.",
+      "The charred border of a polaroid — time’s edge burned into a photographic memory.",
+      "A small brown burn on paper — an intimate imperfection that marks a lived-in object.",
+      "A simplified mosque form built from polygons — reverence reduced to geometry.",
+      "A car's rear light caught at dusk — red glass and the language of motion.",
+      "Visualised tape hiss — a static texture that suggests old audio and warm distortion.",
+      "Retro advertising gone wrong — glossy promises from 1999 that never arrived.",
+      "Rendered Javanese glyphs produced by an AI — script and code cross-bred.",
+      "A datamoshed dancer frozen between frames — traditional movement in digital error.",
+      "A blurred output from a random prompt — unexpected beauty from machine suggestion.",
+      "A feline placeholder with a 404 attitude — charming absence as presence.",
+      "A wet-window study of rain — streaked glass and city lights melting together.",
+      "Sticker sheet aesthetic — kitschy patterns and disposable delight.",
+      "The ambient soundscape of a passing moped — tonal hum and tailpipe warmth.",
+      "A clipped voice note visualised as a title — private audio given a public name."
+    ][i],
+    usedIn:[["What Little Control Remains","Antara Dunia Ketiga"],"Eid Afterparty Mockumentary","Pseudo-Streaming Site Demo"][i%3]
+  })))
+];
+
+const videos = {
+  "What Little Control Remains": {author: "Rimbawan Gerilya & friends", url: "https://video.wixstatic.com/video/297ee2_78a637f6eb6b4548be6df23711993a55/480p/mp4/file.mp4"},
+  "Antara Dunia Ketiga": {author: "Collective", url: "https://video.wixstatic.com/video/297ee2_bf1828583f2646cbab36a4483d17030d/480p/mp4/file.mp4"},
+  "Eid Afterparty Mockumentary": {author: "Dewi P. + Nina K.", url: "https://video.wixstatic.com/video/297ee2_85769ff0951a4794b39c706e0d489431/480p/mp4/file.mp4"},
+  "Pseudo-Streaming Site Demo": {author: "Choreography Lab", url: "https://video.wixstatic.com/video/297ee2_70626def8a584bdda26261cb70a04949/480p/mp4/file.mp4"}
+};
+
+let pool = [...fragments];
+function render(){
+  if(pool.length<30) pool = pool.concat(shuffle([...fragments]));
+  const grid=document.getElementById('grid');
+  pool.splice(0,30).forEach(item=>{
+    const div=document.createElement('div'); div.className='thumb';
+    div.innerHTML = `<img src="${item.src}" loading="lazy">`;
+    div.onclick=()=>openModal(item);
+    grid.appendChild(div);
+  });
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+render();
+document.querySelector('.grid-container').addEventListener('scroll',e=>{
+  if(e.target.scrollHeight - e.target.scrollTop < e.target.clientHeight + 600) render();
+});
+
+function openModal(item){
+  document.getElementById('title').textContent = item.title;
+  document.getElementById('artist').textContent = 'by ' + item.artist;
+  document.getElementById('desc').textContent = item.desc;
+  document.getElementById('preview').innerHTML = `<img src="${item.src}">`;
+
+  const varea = document.getElementById('videos');
+  varea.innerHTML = `<div style="margin:30px 0 12px;font-size:20px;color:var(--accent);font-weight:800;">
+    Appears in video${Array.isArray(item.usedIn) && item.usedIn.length>1?'s':''} ↓
+  </div>`;
+
+  (Array.isArray(item.usedIn) ? item.usedIn : [item.usedIn]).forEach(v=>{
+    const btn = document.createElement('button');
+    btn.className = 'vbtn';
+    btn.textContent = 'Play → ' + v;
+    btn.onclick = () => {
+      const vid = videos[v];
+      document.getElementById('vTitle').textContent = v;
+      document.getElementById('vAuthor').textContent = 'by ' + vid.author;
+      const player = document.getElementById('videoPlayer');
+      player.src = vid.url;
+      player.play();
+      document.getElementById('videoModal').style.display = 'flex';
+    };
+    varea.appendChild(btn);
+  });
+
+  document.getElementById('modal').style.display = 'flex';
+}
+</script>
+</body>
+</html>
